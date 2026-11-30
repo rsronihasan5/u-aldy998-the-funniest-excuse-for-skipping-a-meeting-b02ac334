@@ -31,7 +31,7 @@ def validate(text):
         raise ValueError("entry must not be only whitespace")
     if "\n" in text or "\r" in text:
         raise ValueError("entry must be a single line")
-    if any(ord(ch) < 32 for ch in text):
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
         raise ValueError("entry must not contain control characters")
     if text != text.strip():
         raise ValueError("entry must not have leading or trailing whitespace")
@@ -43,10 +43,14 @@ def clean_output_dir(path):
     os.makedirs(path, exist_ok=True)
     for name in os.listdir(path):
         target = os.path.join(path, name)
-        if os.path.islink(target) or os.path.isfile(target):
-            os.unlink(target)
-        elif os.path.isdir(target):
-            shutil.rmtree(target)
+        try:
+            if os.path.islink(target) or os.path.isfile(target):
+                os.unlink(target)
+            elif os.path.isdir(target):
+                shutil.rmtree(target)
+        except FileNotFoundError:
+            # Entry vanished between listing and removal; nothing left to clean.
+            continue
 
 
 def main():
